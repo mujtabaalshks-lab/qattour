@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مستكشف البحيرة مع قطّور 🔍 | دورة الماء</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+html,body{height:100%;overflow:hidden}
+[hidden]{display:none!important}
+model-viewer{direction:ltr;position:absolute;inset:0;width:100%;height:100%;--poster-color:transparent;
+  background:radial-gradient(ellipse at 50% 35%,#ffffff 0%,#e3f5fc 45%,#bfe3f0 100%)}
+.bar{position:absolute;top:.6rem;right:.6rem;left:.6rem;z-index:5;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
+  background:rgba(255,255,255,.92);border-radius:var(--radius);padding:.45rem .8rem;box-shadow:var(--shadow)}
+.bar h1{margin:0;font-size:1.1rem;color:var(--deep);line-height:1.3}
+.bar p{margin:0;font-size:.9rem}
+.drops{margin-inline-start:auto;display:flex;gap:.25rem}
+.drops span{width:1.25rem;height:1.25rem;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid var(--deep);background:#fff;transition:background .3s}
+.drops span.on{background:#38b6e8}
+.tools{position:absolute;top:4.4rem;left:.6rem;z-index:5;display:flex;flex-direction:column;gap:.4rem}
+.tools button{width:2.8rem;height:2.8rem;border-radius:50%;border:0;background:#fff;box-shadow:var(--shadow);font-size:1.3rem;cursor:pointer}
+.tools button[aria-pressed="false"]{opacity:.55}
+/* نقاط الاستكشاف */
+.hs{direction:rtl;position:relative;width:2.5rem;height:2.5rem;border-radius:50%;border:3px solid #fff;background:rgba(15,94,140,.85);color:#fff;
+  font:800 1.15rem "Baloo",sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+  box-shadow:0 .25rem .7rem rgba(0,0,0,.25);transition:transform .15s}
+.hs:active{transform:scale(.92)}
+.hs.found{background:var(--ok)}
+.hs.hint{animation:pulse 1.1s infinite;background:var(--sun)}
+.hs.no{animation:shake .4s}
+.hs .tag{position:absolute;bottom:115%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--deep);font-size:.85rem;border-radius:.6rem;
+  padding:.05rem .5rem;box-shadow:var(--shadow);display:none}
+.hs.found .tag{display:block}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 .2rem rgba(255,138,61,.5)}50%{box-shadow:0 0 0 .9rem rgba(255,138,61,0)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-.3rem)}75%{transform:translateX(.3rem)}}
+/* البطاقة */
+#card{position:absolute;bottom:.7rem;right:.7rem;left:.7rem;z-index:6;max-width:38rem;margin:auto;background:#fff;border-radius:1.3rem;
+  box-shadow:0 .6rem 2rem rgba(10,60,100,.3);display:none;padding:.85rem 1rem;border:4px solid var(--aqua);gap:.8rem;align-items:center}
+#card.show{display:flex;animation:up .35s ease-out}
+#card.good{border-color:var(--ok)}
+@keyframes up{from{transform:translateY(1.5rem);opacity:0}to{transform:none;opacity:1}}
+#card img{width:5rem;height:6.4rem;object-fit:contain;flex:0 0 auto}
+#card h2{margin:0 0 .15rem;font-size:1.2rem;color:var(--deep)}
+#card p{margin:0 0 .45rem;font-size:1.1rem;line-height:1.55}
+#card .note{font-size:.9rem;color:#4a7a99;margin:-.2rem 0 .4rem}
+#card .acts{display:flex;gap:.5rem;flex-wrap:wrap}
+.overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,50,80,.38);padding:1rem}
+.overlay[hidden]{display:none}
+.box{background:#fff;border-radius:1.4rem;padding:1.1rem 1.2rem;text-align:center;max-width:30rem;width:100%;box-shadow:0 .8rem 2rem rgba(0,0,0,.3);max-height:100%;overflow:auto}
+.box img.q{height:7rem}
+.box h2{margin:.2rem 0;color:var(--deep)}
+.box p{margin:.2rem 0 .8rem;font-size:1.05rem}
+.order{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.55rem;margin:.6rem 0}
+.order button{border:3px solid var(--aqua);background:#f6fcff;border-radius:1rem;padding:.55rem .4rem;font:700 1rem "Baloo",sans-serif;color:var(--ink);cursor:pointer;position:relative}
+.order button b{display:block;font-size:1.9rem;line-height:1.2}
+.order button.ok{border-color:var(--ok);background:#e9f8f0}
+.order button.ok::after{content:attr(data-n);position:absolute;top:-.6rem;left:-.6rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--ok);color:#fff;font-size:.95rem;line-height:1.6rem}
+.order button.no{animation:shake .4s;border-color:var(--bad)}
+#oMsg{min-height:1.6em;font-weight:700}
+#arBtn{position:absolute;bottom:.8rem;left:50%;transform:translateX(-50%);z-index:4;display:none}
+model-viewer[ar-status="session-started"] ~ .bar,model-viewer[ar-status="session-started"] ~ #card{display:none}
+@media (max-width:30rem){.bar p{display:none}#card img{width:3.8rem;height:5rem}#card p{font-size:1rem}}
+</style>
+<script type="module" src="assets/lib/model-viewer.min.js"></script>
+</head>
+<body>
+<model-viewer id="mv" src="assets/3d/lake-explorer.glb" alt="مشهد ثلاثي الأبعاد لبحيرة صغيرة فوقها الشمس والسحب والمطر"
+  camera-controls touch-action="pan-y" autoplay shadow-intensity="1" exposure="0.95" environment-image="neutral"
+  camera-orbit="-15deg 70deg 105%" camera-target="-0.04m 0.3m 0m" min-camera-orbit="auto 25deg auto" max-camera-orbit="auto 88deg auto" interaction-prompt="none"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" loading="eager">
+  <button class="hs" slot="hotspot-1" data-i="0" data-position="-0.38 0.74 -0.18" data-normal="0 0 1" aria-label="نقطة استكشاف"><span class="tag"></span>🔍</button>
+  <button class="hs" slot="hotspot-2" data-i="1" data-position="-0.03 0.33 0.06" data-normal="0 0 1" aria-label="نقطة استكشاف"><span class="tag"></span>🔍</button>
+  <button class="hs" slot="hotspot-3" data-i="2" data-position="-0.14 0.8 -0.1" data-normal="0 0 1" aria-label="نقطة استكشاف"><span class="tag"></span>🔍</button>
+  <button class="hs" slot="hotspot-4" data-i="3" data-position="0.13 0.4 0.08" data-normal="0 0 1" aria-label="نقطة استكشاف"><span class="tag"></span>🔍</button>
+  <button class="hs" slot="hotspot-5" data-i="4" data-position="-0.06 0.1 0.2" data-normal="0 1 0" aria-label="نقطة استكشاف"><span class="tag"></span>🔍</button>
+  <button class="btn blue" slot="ar-button" id="arBtn" type="button">🏠 ضع البحيرة في غرفتك</button>
+</model-viewer>
+
+<div class="bar">
+  <div>
+    <h1>مستكشف البحيرة مع قطّور 🔍</h1>
+    <p>حرّك المشهد بإصبعك، وابحث عن الأشياء التي يطلبها قطّور.</p>
+  </div>
+  <div class="drops" id="drops" aria-label="الاكتشافات"></div>
+</div>
+<div class="tools">
+  <button id="snd" type="button" aria-pressed="true" title="الصوت" aria-label="تشغيل الصوت أو إيقافه">🔊</button>
+  <button id="hint" type="button" title="تلميح" aria-label="تلميح">💡</button>
+</div>
+
+<div id="card" role="dialog" aria-live="polite">
+  <img id="cImg" alt="">
+  <div>
+    <h2 id="cTitle"></h2>
+    <p id="cText"></p>
+    <div class="note" id="cNote"></div>
+    <div class="acts">
+      <button class="btn" id="next" type="button" hidden>التالي ⬅️</button>
+      <button class="btn blue" id="say" type="button">🔊 استمع</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="start">
+  <div class="box">
+    <img class="q" src="assets/img/q-wave.webp" alt="قطّور يلوّح">
+    <h2>أهلًا يا مستكشف! 👋</h2>
+    <p>أنا <b>قطّور</b>، قطرة ماء. معي بحيرة صغيرة فيها <b>5 أسرار</b> عن دورة الماء.<br>
+    سأعطيك مهمة، وأنت تبحث في المشهد وتضغط على 🔍 الصحيحة.</p>
+    <button class="btn" id="go" type="button">ابدأ الاستكشاف 🔍</button>
+  </div>
+</div>
+
+<div class="overlay" id="orderBox" hidden>
+  <div class="box">
+    <img class="q" src="assets/img/q-think.webp" alt="قطّور يفكّر" style="height:5.5rem">
+    <h2>تحدّي قطّور: رتّب رحلة القطرة 🧩</h2>
+    <p>اضغط على البطاقات بالترتيب: ماذا يحدث أولًا، ثم ماذا بعده؟</p>
+    <div class="order" id="order"></div>
+    <div id="oMsg" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="box">
+    <img class="q" src="assets/img/q-medal.webp" alt="قطّور يحمل ميدالية">
+    <h2>أحسنت يا مستكشف! 🎉</h2>
+    <p>اكتشفت الأسرار الخمسة، ورتّبت رحلة القطرة:<br><b>الشمس ← التبخّر ← التكاثف ← الهطول ← عودة الماء</b></p>
+    <p>ارجع الآن إلى الكتاب، والعب نشاط «بحيرة المستكشف»، ثم حلّ اختبار البحيرة.</p>
+    <div style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="again" type="button">🔁 أعد الاستكشاف</button>
+      <button class="btn blue" id="arEnd" type="button" hidden>🏠 ضع البحيرة في غرفتك</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// المحتوى العلمي من كتاب العلوم للصف الثاني، الفصل 7، الدرس 2 «دورة الماء»
+var S = [
+ {e:"☀️", w:"الشمس", pose:"hot",   m:"ابحث عن الشيء الذي يعطينا الحرارة والضوء.",
+  t:"☀️ الشمس", x:"الشمس تسخّن ماء البحيرة.", n:"كتاب العلوم، ص 22"},
+ {e:"💨", w:"التبخّر", pose:"vapor", m:"ابحث عن الشيء الأبيض الخفيف الذي يصعد من البحيرة.",
+  t:"💨 التبخّر", x:"يسخن الماء فيصير بخارًا، ويصعد إلى أعلى.", n:"في الحقيقة نحن لا نرى بخار الماء، رسمناه لك هنا لتراه. (ص 20)"},
+ {e:"☁️", w:"التكاثف", pose:"cold", m:"ابحث عن السحابة البيضاء.",
+  t:"☁️ التكاثف", x:"يبرد البخار في الأعلى فيصير قطرات صغيرة جدًا، وتتجمّع القطرات فتصنع السحابة.", n:"كتاب العلوم، ص 21"},
+ {e:"🌧️", w:"الهطول", pose:"rain", m:"ابحث عن القطرات التي تسقط من السحابة الرمادية.",
+  t:"🌧️ الهطول", x:"تكبر القطرات وتثقل، فتسقط مطرًا.", n:"المطر والثلج والبَرَد كلها هطول. (ص 22)"},
+ {e:"🌊", w:"عودة الماء", pose:"point", m:"أين يذهب ماء المطر؟ اضغط على المكان الذي يصل إليه.",
+  t:"🌊 عودة الماء", x:"يعود ماء المطر إلى البحيرة، ثم تبدأ الدورة من جديد!", n:"كتاب العلوم، ص 23"}
+];
+var mv = document.getElementById("mv"), cur = 0, found = {}, sound = true, hintT = null;
+var hs = [].slice.call(document.querySelectorAll(".hs"));
+var drops = document.getElementById("drops");
+S.forEach(function(){ drops.appendChild(document.createElement("span")); });
+function $(id){ return document.getElementById(id); }
+
+// الصوت (القراءة بالعربية إن وُجد صوت عربي في الجهاز)
+var arVoice = null;
+function pickVoice(){ try{ arVoice = speechSynthesis.getVoices().filter(function(v){return /^ar/i.test(v.lang);})[0] || null; }catch(e){} $("say").hidden = !arVoice; $("snd").hidden = !arVoice; }
+try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){ $("say").hidden = true; $("snd").hidden = true; }
+function speak(txt){ if (!arVoice) return; try{ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt.replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu,"")); u.lang = arVoice.lang; u.voice = arVoice; u.rate = .85; speechSynthesis.speak(u);}catch(e){} }
+function auto(txt){ if (sound) speak(txt); }
+$("snd").onclick = function(){ sound = !sound; this.setAttribute("aria-pressed", sound); this.textContent = sound ? "🔊" : "🔈"; if (!sound) try{speechSynthesis.cancel();}catch(e){} };
+$("say").onclick = function(){ speak($("cTitle").textContent + ". " + $("cText").textContent); };
+
+function showCard(img, title, text, note, good, nextLabel){
+  $("cImg").src = "assets/img/q-" + img + ".webp";
+  $("cTitle").textContent = title; $("cText").textContent = text; $("cNote").textContent = note || "";
+  var c = $("card"); c.classList.toggle("good", !!good);
+  $("next").hidden = !nextLabel; if (nextLabel) $("next").textContent = nextLabel;
+  c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
+}
+function mission(i){
+  cur = i; clearHint();
+  showCard("point", "🎯 المهمة " + (i+1) + " من 5", S[i].m, "حرّك المشهد إن احتجت، ثم اضغط على 🔍 الصحيحة.", false, null);
+  auto(S[i].m);
+  hintT = setTimeout(giveHint, 15000);
+}
+function clearHint(){ clearTimeout(hintT); hs.forEach(function(h){ h.classList.remove("hint"); }); }
+function giveHint(){ if (cur < 0 || cur >= S.length) return; hs[cur].classList.add("hint"); }
+$("hint").onclick = giveHint;
+
+hs.forEach(function(h){
+  h.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    var i = +h.dataset.i;
+    if (cur < 0 || cur >= S.length) return;
+    if (found[i]) { var s0 = S[i]; showCard(s0.pose, s0.t, s0.x, s0.n, true, cur < S.length ? "ارجع للمهمة ⬅️" : null); return; }
+    if (i !== cur){
+      h.classList.remove("no"); void h.offsetWidth; h.classList.add("no");
+      showCard("oops", "ليس هذا… 🙂", "جرّب مرة ثانية: " + S[cur].m, "اضغط على 💡 إذا احتجت تلميحًا.", false, null);
+      auto("ليس هذا. جرّب مرة ثانية.");
+      return;
+    }
+    clearHint(); found[i] = true; h.classList.add("found"); h.firstChild.textContent = (i+1) + ". " + S[i].w; h.lastChild.textContent = "✔";
+    h.setAttribute("aria-label", S[i].w);
+    [].forEach.call(drops.children, function(d,k){ d.classList.toggle("on", !!found[k]); });
+    var s = S[i];
+    showCard(s.pose, "وجدتها! " + s.t, s.x, s.n, true, i < S.length-1 ? "المهمة التالية ⬅️" : "إلى التحدّي 🧩");
+    auto("أحسنت! " + s.w + ". " + s.x);
+  });
+});
+$("next").onclick = function(){
+  if (found[cur] && cur < S.length-1) { mission(cur+1); }
+  else if (found[cur] && cur === S.length-1) { startOrder(); }
+  else { mission(cur); }
+};
+
+// تحدّي الترتيب
+var step = 0;
+function startOrder(){
+  cur = S.length; $("card").classList.remove("show");
+  var box = $("order"); box.innerHTML = ""; step = 0; $("oMsg").textContent = "";
+  var idx = [0,1,2,3,4];
+  do { idx.sort(function(){ return Math.random() - .5; }); } while (idx.join() === "0,1,2,3,4");
+  idx.forEach(function(k){
+    var b = document.createElement("button"); b.type = "button"; b.dataset.k = k;
+    b.innerHTML = "<b>" + S[k].e + "</b>" + S[k].w;
+    b.onclick = function(){
+      if (b.classList.contains("ok")) return;
+      if (+b.dataset.k === step){
+        b.classList.add("ok"); b.dataset.n = step + 1; step++;
+        $("oMsg").style.color = "var(--ok)"; $("oMsg").textContent = ["رائع! 👏","أحسنت! 🌟","ممتاز! 💪","صحيح! 👍","🎉"][step-1];
+        if (step === S.length) setTimeout(finish, 900);
+      } else {
+        b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
+        $("oMsg").style.color = "var(--bad)";
+        $("oMsg").textContent = step === 0 ? "فكّر: من يسخّن الماء أولًا؟ ☀️" : "فكّر: ماذا يحدث بعد «" + S[step-1].w + "»؟";
+        auto($("oMsg").textContent);
+      }
+    };
+    box.appendChild(b);
+  });
+  $("orderBox").hidden = false;
+  auto("رتّب رحلة القطرة. ماذا يحدث أولًا؟");
+}
+function finish(){ $("orderBox").hidden = true; $("end").hidden = false; auto("أحسنت يا مستكشف! اكتشفت أسرار دورة الماء."); }
+$("again").onclick = function(){
+  found = {}; $("end").hidden = true;
+  hs.forEach(function(h){ h.classList.remove("found"); h.firstChild.textContent = ""; h.lastChild.textContent = "🔍"; h.setAttribute("aria-label","نقطة استكشاف"); });
+  [].forEach.call(drops.children, function(d){ d.classList.remove("on"); });
+  mission(0);
+};
+$("go").onclick = function(){ $("start").hidden = true; mission(0); };
+
+// الواقع المعزز: يظهر الزر فقط إذا كان الجهاز يدعمه
+mv.addEventListener("load", function(){
+  if (mv.canActivateAR) { $("arBtn").style.display = "inline-flex"; $("arEnd").hidden = false; }
+});
+$("arEnd").onclick = function(){ try{ mv.activateAR(); }catch(e){} };
+// الوصول إلى النص: قراءة اسم النقطة
+hs.forEach(function(h){ h.lastChild.textContent = "🔍"; });
+</script>
+</body>
+</html>

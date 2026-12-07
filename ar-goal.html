@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر دورة الماء مع قطّور 💧 (النسخة البديلة) | الهدف</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+html,body{height:100%;overflow:hidden}
+[hidden]{display:none!important}
+model-viewer{direction:ltr;position:absolute;inset:0;width:100%;height:100%;
+  background:radial-gradient(ellipse at 50% 35%,#ffffff 0%,#e3f5fc 45%,#bfe3f0 100%)}
+.bar{position:absolute;top:.6rem;right:.6rem;left:.6rem;z-index:5;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
+  background:rgba(255,255,255,.92);border-radius:var(--radius);padding:.45rem .8rem;box-shadow:var(--shadow)}
+.bar h1{margin:0;font-size:1.1rem;color:var(--deep);line-height:1.3}
+.bar p{margin:0;font-size:.9rem}
+.drops{margin-inline-start:auto;display:flex;gap:.25rem}
+.drops span{width:1.25rem;height:1.25rem;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid var(--deep);background:#fff;transition:background .3s}
+.drops span.on{background:#38b6e8}
+.hs{direction:rtl;position:relative;width:2.6rem;height:2.6rem;border-radius:50%;border:3px solid #fff;background:var(--sun);color:#fff;
+  font:800 1.25rem "Baloo",sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+  box-shadow:0 0 0 .3rem rgba(255,138,61,.35),0 .3rem .8rem rgba(0,0,0,.25)}
+.hs.seen{background:var(--ok);box-shadow:0 0 0 .3rem rgba(47,163,107,.3)}
+.lab{position:absolute;bottom:120%;left:50%;transform:translateX(-50%);width:max-content;max-width:13rem;background:#fff;color:var(--ink);
+  border-radius:.8rem;padding:.35rem .6rem;box-shadow:var(--shadow);border-inline-start:.35rem solid var(--c,#ff8a3d);text-align:right;
+  font:500 .9rem/1.45 "Baloo",sans-serif;display:none;cursor:default}
+.lab b{display:block;color:var(--deep);font-size:1rem}
+.hs.open .lab{display:block;animation:pop .25s ease-out}
+@keyframes pop{from{transform:translateX(-50%) scale(.7);opacity:0}to{transform:translateX(-50%);opacity:1}}
+#medal{position:absolute;bottom:.8rem;right:.8rem;z-index:6;display:flex;align-items:center;gap:.5rem;background:#fff;border-radius:1.2rem;
+  padding:.4rem .8rem .4rem .5rem;box-shadow:var(--shadow);border:3px solid var(--aqua);max-width:22rem}
+#medal img{height:4.6rem}
+#medal p{margin:0 0 .3rem;font-size:.95rem}
+#medal.ready{border-color:var(--ok)}
+#arBtn{position:absolute;bottom:.8rem;left:.8rem;z-index:6;display:none}
+@media (max-width:40rem){#arBtn{bottom:auto;top:4.4rem;left:.6rem}}
+@media (max-width:30rem){.bar p{display:none}#medal img{height:3.6rem}#medal p{font-size:.85rem}.lab{max-width:10rem;font-size:.82rem}}
+</style>
+<script type="module" src="assets/lib/model-viewer.min.js"></script>
+</head>
+<body>
+<model-viewer id="mv" src="assets/3d/goal-water-cycle-lab.glb" alt="مختبر ثلاثي الأبعاد لدورة الماء: بحر وجزيرة وجبال وشمس وسحب ومطر ونهر"
+  camera-controls touch-action="pan-y" autoplay shadow-intensity="1" exposure="0.95" environment-image="neutral"
+  camera-orbit="0deg 68deg 118%" camera-target="0m 0.4m 0m" min-camera-orbit="auto 25deg auto" max-camera-orbit="auto 88deg auto" interaction-prompt="none"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" loading="eager">
+  <button class="hs" slot="hotspot-1" data-position="-0.33 0.79 -0.12" data-normal="0 0 1" style="--c:#ff8a3d" type="button">1<span class="lab"><b>الشمس تسخّن الماء ☀️</b>أشعة الشمس تسخّن ماء البحر.</span></button>
+  <button class="hs" slot="hotspot-2" data-position="-0.28 0.34 0.0" data-normal="0 0 1" style="--c:#38b6e8" type="button">2<span class="lab"><b>التبخّر 💨</b>يصير الماء بخارًا يرتفع في الهواء.</span></button>
+  <button class="hs" slot="hotspot-3" data-position="-0.08 0.84 -0.1" data-normal="0 0 1" style="--c:#7a8ff0" type="button">3<span class="lab"><b>التكاثف ☁️</b>يبرد البخار فيصير قطرات تكوّن السحب.</span></button>
+  <button class="hs" slot="hotspot-4" data-position="0.24 0.42 -0.1" data-normal="0 0 1" style="--c:#4a90c2" type="button">4<span class="lab"><b>الهطول 🌧️</b>ينزل الماء مطرًا أو ثلجًا أو بَرَدًا.</span></button>
+  <button class="hs" slot="hotspot-5" data-position="0.1 0.1 0.11" data-normal="0 1 0" style="--c:#2fa36b" type="button">5<span class="lab"><b>عودة الماء 🌊</b>يسيل الماء عائدًا إلى البحار والأنهار.</span></button>
+  <button class="btn blue" slot="ar-button" id="arBtn" type="button">🏠 ضع المختبر في غرفتك</button>
+</model-viewer>
+
+<div class="bar">
+  <div>
+    <h1>مختبر دورة الماء مع قطّور 💧</h1>
+    <p>اضغط على الأرقام بالترتيب من 1 إلى 5، وحرّك المختبر بإصبعك.</p>
+  </div>
+  <div class="drops" id="drops" aria-label="المراحل التي فتحتها"></div>
+</div>
+
+<div id="medal" aria-live="polite">
+  <img src="assets/img/q-medal.webp" alt="قطّور يحمل ميدالية">
+  <div>
+    <p id="mTxt">افتح المراحل الخمس أولًا، ثم ابدأ تقييم الهدف 🏅</p>
+    <a class="btn" id="mBtn" href="https://forms.cloud.microsoft/r/4KeA3wFdMK" target="_blank" rel="noopener" hidden>🏅 ابدأ تقييم الهدف</a>
+  </div>
+</div>
+
+<script>
+"use strict";
+var hs = [].slice.call(document.querySelectorAll(".hs")), seen = {};
+var drops = document.getElementById("drops");
+hs.forEach(function(){ drops.appendChild(document.createElement("span")); });
+hs.forEach(function(h, i){
+  h.setAttribute("aria-label", "المرحلة " + (i+1) + ": " + h.querySelector("b").textContent);
+  h.addEventListener("click", function(){
+    var was = h.classList.contains("open"); hs.forEach(function(o){ o.classList.remove("open"); }); if (!was) h.classList.add("open"); h.classList.add("seen"); seen[i] = true;
+    [].forEach.call(drops.children, function(d,k){ d.classList.toggle("on", !!seen[k]); });
+    if (Object.keys(seen).length === hs.length){
+      document.getElementById("medal").classList.add("ready");
+      document.getElementById("mTxt").textContent = "أحسنت! فتحت المراحل كلها. اضغط لتبدأ تقييم الهدف 👇";
+      document.getElementById("mBtn").hidden = false;
+    }
+  });
+});
+var mv = document.getElementById("mv");
+mv.addEventListener("load", function(){ if (mv.canActivateAR) document.getElementById("arBtn").style.display = "inline-flex"; });
+</script>
+</body>
+</html>
