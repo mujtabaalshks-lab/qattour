@@ -1,0 +1,23 @@
+/* قطّور — تنسيق مشترك لصفحات الموقع */
+@font-face{font-family:"Baloo";src:url("fonts/baloo-500.woff2") format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Baloo";src:url("fonts/baloo-700.woff2") format("woff2");font-weight:600 700;font-display:swap}
+@font-face{font-family:"Baloo";src:url("fonts/baloo-800.woff2") format("woff2");font-weight:800 900;font-display:swap}
+:root{
+  --deep:#0f5e8c; --ink:#123a57; --sky:#e8f6fc; --sky2:#bfe3f0; --aqua:#8fd3ee;
+  --sun:#ff8a3d; --sun-d:#d96a22; --ok:#2fa36b; --bad:#e2574c; --card:#ffffff;
+  --radius:1.1rem; --shadow:0 .4rem 1.2rem rgba(15,94,140,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Baloo","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--sky) 0%,#d7f0f9 60%,var(--sky2) 100%);line-height:1.6;
+  -webkit-text-size-adjust:100%}
+a{color:var(--deep)}
+button{font-family:inherit}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:.4em;border:0;cursor:pointer;border-radius:999px;
+  padding:.55em 1.2em;font-weight:700;font-size:1rem;background:var(--sun);color:#fff;
+  box-shadow:0 .22em 0 var(--sun-d);transition:transform .1s}
+.btn:active{transform:translateY(.15em);box-shadow:0 .07em 0 var(--sun-d)}
+.btn.blue{background:var(--deep);box-shadow:0 .22em 0 #0a3f60}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
