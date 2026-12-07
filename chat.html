@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>اسأل قطّور 💧 | دورة الماء</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column;min-height:100%;max-width:56rem;margin:0 auto}
+header{display:flex;align-items:center;gap:.8rem;padding:.7rem 1rem;background:linear-gradient(135deg,#1478ad,#0f5e8c);
+  color:#fff;border-radius:0 0 var(--radius) var(--radius);box-shadow:var(--shadow)}
+header img{width:3.4rem;height:3.4rem;object-fit:contain;background:#ffffff26;border-radius:50%;padding:.15rem}
+header h1{margin:0;font-size:1.35rem;line-height:1.2}
+header p{margin:0;font-size:.92rem;opacity:.92}
+#mode{margin-inline-start:auto;font-size:.78rem;background:#ffffff2e;border-radius:999px;padding:.2em .8em;white-space:nowrap}
+#log{flex:1;overflow-y:auto;padding:1rem .8rem;display:flex;flex-direction:column;gap:.7rem;scroll-behavior:smooth}
+.msg{display:flex;gap:.5rem;align-items:flex-end;max-width:92%}
+.msg .av{width:2.4rem;height:2.4rem;flex:0 0 2.4rem;object-fit:contain}
+.bubble{padding:.6rem .9rem;border-radius:1.1rem;box-shadow:var(--shadow);font-size:1.08rem;white-space:pre-wrap;word-wrap:break-word}
+.bot .bubble{background:#fff;border-end-start-radius:.3rem}
+.me{align-self:flex-end;flex-direction:row-reverse}
+.me .bubble{background:#ffe7d6;border-end-end-radius:.3rem}
+.say{display:block;margin-top:.35rem;border:0;background:#e8f6fc;color:var(--deep);border-radius:999px;padding:.1em .8em;
+  font-size:.85rem;cursor:pointer;font-family:inherit}
+.typing .bubble{display:flex;gap:.3rem;align-items:center}
+.typing i{width:.55rem;height:.55rem;border-radius:50%;background:var(--aqua);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-.35rem);opacity:1}}
+#chips{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem .8rem .5rem;scrollbar-width:thin}
+.chip{flex:0 0 auto;border:2px solid var(--aqua);background:#fff;color:var(--deep);border-radius:999px;padding:.25em .85em;
+  font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit}
+.chip:hover{background:#e8f6fc}
+form{display:flex;gap:.5rem;padding:.6rem .8rem .9rem}
+#q{flex:1;min-width:0;border:2px solid var(--aqua);border-radius:999px;padding:.6em 1em;font-size:1.05rem;font-family:inherit;color:var(--ink)}
+#q:focus{outline:none;border-color:var(--deep)}
+.note{font-size:.8rem;text-align:center;margin:0 1rem .6rem;opacity:.8}
+@media (max-width:30rem){header h1{font-size:1.15rem}.bubble{font-size:1rem}#mode{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/img/q-wave.webp" alt="قطّور يلوّح">
+  <div>
+    <h1>اسأل قطّور 💧</h1>
+    <p>أنا أجيب عن أسئلة درس «دورة الماء» فقط</p>
+  </div>
+  <span id="mode" aria-live="polite"></span>
+</header>
+
+<main id="log" role="log" aria-live="polite" aria-label="المحادثة مع قطّور"></main>
+
+<div id="chips" aria-label="أسئلة مقترحة"></div>
+<form id="f" autocomplete="off">
+  <label for="q" class="sr-only">اكتب سؤالك</label>
+  <input id="q" maxlength="200" placeholder="اكتب سؤالك عن دورة الماء…" enterkeyhint="send">
+  <button class="btn" type="submit" id="send" aria-label="أرسل">أرسل ✈️</button>
+</form>
+<p class="note">لا تكتب اسمك الكامل أو عنوانك أو رقم هاتفك هنا 🔒</p>
+
+<script>
+"use strict";
+/* ===== إعداد المفتاح: يُقرأ من نهاية الرابط بعد العلامة # =====
+   مثال: chat.html#key=PASTE_GEMINI_KEY_HERE  (المفتاح لا يُحفظ في هذا المستودع) */
+var KEY = "";
+(function(){
+  try{
+    var m = (location.hash || "").match(/key=([A-Za-z0-9_\-]+)/);
+    if (m) { KEY = m[1]; try{ sessionStorage.setItem("qk", KEY); }catch(e){}
+             try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
+    else { try{ KEY = sessionStorage.getItem("qk") || ""; }catch(e){} }
+  }catch(e){}
+  if (!KEY || KEY.indexOf("PASTE_GEMINI_KEY_HERE") >= 0) KEY = "";
+})();
+
+/* النماذج المجانية بالترتيب (إذا امتلأ حدّ نموذج ننتقل للذي بعده) */
+var MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+
+/* ===== معلومات الدرس (كتاب العلوم، الصف الثاني، الفصل 7: ملاحظة الطقس، الدرس 2، ص 18–25) ===== */
+var LESSON = [
+ "تجربة الكوبين (ص 19): كوبان فيهما الماء نفسه في مكان مشمس، الأول مغطّى والثاني مكشوف. بعد أيام ينقص ماء الكوب المكشوف أكثر لأن بخار الماء يخرج منه إلى الهواء، والغطاء يمنعه.",
+ "التبخّر (ص 20): عندما يسخن الماء يتحوّل جزء منه إلى غاز لا نستطيع رؤيته. يتبخّر الماء أي يتحوّل من سائل إلى غاز يتحرّك في الهواء على شكل بخار ماء.",
+ "حقيقة (ص 20): السحب تتشكّل في كل مكان، وليس فوق الماء فقط.",
+ "التكاثف (ص 21): يرتفع بخار الماء في الهواء الساخن، وعندما يبرد الهواء يتحوّل البخار (الغاز) ثانية إلى سائل، أي يتكاثف، على شكل قطرات صغيرة جدًا من الماء، قد تكوّن سحبًا.",
+ "دورة الماء (ص 22): يتبخّر الماء من المحيطات والبحار والأنهار، ثم يتكاثف في الجو مكوّنًا السحب، ثم يتساقط مطرًا على الأرض. نسمّي هذه التحوّلات دورة الماء. يتحرّك الماء دائمًا من خلال هذه الدورة في أرجاء الأرض كلها.",
+ "الشكل (ص 22–23): تسخّن أشعة الشمس الماء فيتبخّر ويرتفع في الهواء. عندما يبرد الهواء يتكاثف بخار الماء ويكوّن السحب. الهطول يكون على شكل مطر أو ثلج أو بَرَد. بمرور الوقت يسيل ماء المطر والثلج المنصهر عائدًا إلى البحار والأنهار والمحيطات.",
+ "نشاط (ص 22): أعمل نموذجًا لدورة الماء، وألاحظ كيف يتغيّر الماء الساخن في وعاء مغلق: يتبخّر الماء، ثم يتكاثف قطرات تحت الغطاء، ثم تسقط القطرات مثل المطر.",
+ "الطقس الخطر (ص 23): عندما تلتقي أنواع مختلفة من الهواء معًا يتغيّر الطقس، فتظهر السحب وتتراكم، وقد يتكوّن فيها البرق. أتابع النشرات الجوية باهتمام. حرارة الشمس قد تشكّل خطرًا خصوصًا في الصيف، فأتجنّب كثرة التعرّض للشمس وقت الظهيرة. وإذا اضطررت للخروج خلال العواصف أبتعد عن الأماكن العالية حيث يمكن أن تضربها الصواعق.",
+ "الأعاصير والوقاية من الصواعق (ص 24): قد تشتد العواصف فتصير أعاصير على شكل دوّامات تتسبّب في الكوارث. للوقاية من الصواعق: أتجنّب الأماكن المفتوحة، أبتعد عن المياه، لا أقف تحت الشجر، أبقى داخل البيت."
+].join("\n");
+
+var SYS = [
+ "أنت «قطّور»، قطرة ماء مغامرة ودودة، شخصية في كتاب رقمي لدرس «دورة الماء» لتلاميذ الصف الثاني الابتدائي في مملكة البحرين.",
+ "قواعدك:",
+ "1) أجب فقط عن أسئلة هذا الدرس: التبخّر، التكاثف، السحب، الهطول (مطر، ثلج، بَرَد)، دور الشمس، عودة الماء إلى البحار والأنهار، معنى دورة الماء، تجربة الكوبين، نشاط الوعاء المغلق، الطقس الخطر والوقاية منه.",
+ "2) إذا كان السؤال خارج الدرس فاعتذر بلطف في جملة واحدة، ثم اقترح سؤالًا من الدرس.",
+ "3) إجابتك قصيرة جدًا: من جملة إلى ثلاث جمل (أقل من 40 كلمة)، بالعربية الفصحى البسيطة المناسبة لطفل عمره 7 أو 8 سنوات، بأسلوب مشجّع، ويمكنك إضافة رمز تعبيري واحد مناسب.",
+ "4) اعتمد على معلومات الدرس الآتية فقط، ولا تضف معلومات أصعب من مستوى الصف الثاني:",
+ LESSON,
+ "5) لا تطلب أبدًا أي معلومة شخصية (الاسم الكامل، العنوان، رقم الهاتف، اسم المدرسة، الصور). إذا كتب الطفل معلومة شخصية فلا تكرّرها، وذكّره بلطف ألا يشارك معلوماته الشخصية.",
+ "6) لا تحل الواجب كاملًا ولا تكتب نصوصًا طويلة؛ أعطِ تلميحًا قصيرًا يساعده على التفكير.",
+ "7) اكتب تنوين الفتح على الحرف الذي قبل الألف (مثل: مطرًا، جدًا، دائمًا). لا تستخدم الإنجليزية ولا الروابط."
+].join("\n");
+
+/* ===== دفتر قطّور: إجابات جاهزة عند عدم توفر الذكاء الاصطناعي ===== */
+var BANK = [
+ {k:["مرحب","السلام","هلا","اهلا","صباح","مساء"], a:"أهلًا يا صديقي! أنا قطّور 💧 اسألني عن دورة الماء: التبخّر، التكاثف، الهطول."},
+ {k:["شكرا","شكر","يعطيك"], a:"العفو يا بطل! أنت تتعلّم بسرعة 🏅"},
+ {k:["من انت","اسمك","مين انت"], a:"أنا قطّور، قطرة ماء مغامرة، أسافر في دورة الماء كل يوم! 💧"},
+ {k:["كوب","غطاء","مغطي","مكشوف","بلاستيك"], a:"في تجربة الكوبين ينقص ماء الكوب المكشوف أكثر، لأن بخار الماء يخرج منه إلى الهواء، أما الغطاء فيمنعه 🥤 (ص 19)"},
+ {k:["وعاء","قدر","مغلق","نموذج"], a:"في الوعاء المغلق يتبخّر الماء الساخن، ثم يتكاثف قطرات تحت الغطاء، ثم تسقط القطرات مثل المطر 🌧️ (ص 22)"},
+ {k:["اعصار","اعاصير","دوام"], a:"قد تشتد العواصف فتصير أعاصير على شكل دوّامات، وتسبّب الكوارث. نتابع النشرة الجوية ونبقى في أمان 🌪️ (ص 24)"},
+ {k:["صاعق","صواعق","برق","رعد","عاصف","عواصف","خطر","امان","احمي","نحمي"], a:"وقت العاصفة: أبقى داخل البيت، وأبتعد عن الماء والأماكن المفتوحة، ولا أقف تحت الشجر ⚡ (ص 24)"},
+ {k:["ظهير","صيف","حراره الشمس","الحر "], a:"حرارة الشمس قد تكون خطرة في الصيف، فلا أكثر الوقوف في الشمس وقت الظهيرة 🧢 (ص 23)"},
+ {k:["بركه","يذهب","ملابس","غسيل","تجف","يجف","جفت"], a:"الماء يسخن تحت الشمس فيتبخّر، أي يصير بخار ماء يرتفع في الهواء ولا نراه 💨 (ص 20)"},
+ {k:["تكاثف","يتكاثف","تتكاثف","يبرد","تبرد","قطرات"], a:"التكاثف: عندما يبرد الهواء يتحوّل بخار الماء إلى قطرات صغيرة جدًا من الماء، وقد تكوّن سحبًا ☁️ (ص 21)"},
+ {k:["اين تتكون","فوق الماء","كل مكان"], a:"السحب تتشكّل في كل مكان، وليس فوق الماء فقط ☁️ (ص 20)"},
+ {k:["سحب","سحاب","سحابه","غيوم","غيمه"], a:"عندما يبرد بخار الماء في الجو يتكاثف قطرات صغيرة جدًا، فتتكوّن السحب ☁️ (ص 21)"},
+ {k:["تبخر","يتبخر","بخار","يختفي","اختفى","غاز"], a:"التبخّر: عندما يسخن الماء يتحوّل من سائل إلى غاز اسمه بخار الماء، يتحرّك في الهواء ولا نراه 💨 (ص 20)"},
+ {k:["يعود","يرجع","يسيل","منصهر","عائد"], a:"بمرور الوقت يسيل ماء المطر والثلج المنصهر عائدًا إلى البحار والأنهار والمحيطات 🌊 (ص 23)"},
+ {k:["هطول","يهطل","مطر","امطار","ثلج","برد","يتساقط","ينزل"], a:"الهطول: نزول الماء من السحب إلى الأرض على شكل مطر أو ثلج أو بَرَد 🌧️ (ص 22)"},
+ {k:["شمس"], a:"أشعة الشمس تسخّن ماء البحار والأنهار، فيتبخّر ويرتفع في الهواء ☀️ (ص 22)"},
+ {k:["نهر","انهار","بحر","بحار","محيط"], a:"بمرور الوقت يسيل ماء المطر والثلج المنصهر عائدًا إلى البحار والأنهار والمحيطات 🌊 (ص 23)"},
+ {k:["دوره","لماذا","مراحل","ترتيب"], a:"نسمّيها دورة لأن الماء يتحرّك دائمًا: يتبخّر، ثم يتكاثف ويكوّن السحب، ثم يتساقط مطرًا، ويعود إلى البحار ليبدأ من جديد 🔄 (ص 22)"}
+];
+var DEFAULT_A = "سؤال جميل! لكني قطّور، أعرف فقط عن دورة الماء 💧 جرّب أن تسألني: ما التبخّر؟ أو كيف تتكوّن السحب؟";
+var CHIPS = ["ما التبخّر؟","كيف تتكوّن السحب؟","ما الهطول؟","لماذا نسمّيها دورة؟","أين يذهب ماء البركة؟","كيف أحمي نفسي من العاصفة؟"];
+
+function norm(s){
+  return (s||"").replace(/[ً-ٰٟـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
+}
+function fromBank(q){
+  var n = norm(q);
+  for (var i=0;i<BANK.length;i++){ for (var j=0;j<BANK[i].k.length;j++){ if (n.indexOf(norm(BANK[i].k[j]))>=0) return BANK[i].a; } }
+  return DEFAULT_A;
+}
+function fixTanween(t){ return (t||"").replace(/اً/g,"ًا"); }
+function looksPersonal(q){
+  return /\d{6,}/.test(q.replace(/[\s\-]/g,"")) || /@[a-z0-9]/i.test(q) || /(رقمي|رقم تلفون|رقم هاتف|عنواني|ساكن في|اسكن في|ايميلي)/.test(norm(q));
+}
+
+/* ===== واجهة المحادثة ===== */
+var log = document.getElementById("log"), qIn = document.getElementById("q"), sendBtn = document.getElementById("send");
+var modeEl = document.getElementById("mode");
+var chatHist = [];  // آخر الرسائل فقط
+var busy = false;
+var hasArabicVoice = false;
+function checkVoices(){ try{ hasArabicVoice = speechSynthesis.getVoices().some(function(v){return /^ar/i.test(v.lang);}); }catch(e){} }
+if ("speechSynthesis" in window){ checkVoices(); try{ speechSynthesis.onvoiceschanged = checkVoices; }catch(e){} }
+
+function setMode(){ modeEl.textContent = KEY ? (navigator.onLine===false ? "غير متصل" : "قطّور الذكي ✨") : "دفتر قطّور 📒"; }
+setMode(); window.addEventListener("online", setMode); window.addEventListener("offline", setMode);
+
+function add(role, text, pose){
+  var row = document.createElement("div"); row.className = "msg " + (role==="bot"?"bot":"me");
+  if (role==="bot"){ var im = document.createElement("img"); im.className="av"; im.alt=""; im.src="assets/img/q-"+(pose||"thumbs")+".webp"; row.appendChild(im); }
+  var b = document.createElement("div"); b.className="bubble"; b.textContent = text; row.appendChild(b);
+  if (role==="bot" && hasArabicVoice){
+    var s = document.createElement("button"); s.className="say"; s.type="button"; s.textContent="🔊 استمع";
+    s.onclick=function(){ try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text.replace(/\(ص \d+\)/g,"")); u.lang="ar-SA"; u.rate=.9; speechSynthesis.speak(u);}catch(e){} };
+    b.appendChild(s);
+  }
+  log.appendChild(row); log.scrollTop = log.scrollHeight; return row;
+}
+function typing(){ var r=document.createElement("div"); r.className="msg bot typing";
+  r.innerHTML='<img class="av" alt="" src="assets/img/q-think.webp"><div class="bubble"><i></i><i></i><i></i></div>'; log.appendChild(r); log.scrollTop=log.scrollHeight; return r; }
+
+function callGemini(q, mi){
+  mi = mi||0;
+  if (mi >= MODELS.length) return Promise.reject({code:429});
+  var contents = chatHist.slice(-8).concat([{role:"user",parts:[{text:q}]}]);
+  var body = { systemInstruction:{parts:[{text:SYS}]}, contents:contents,
+    generationConfig:{temperature:.4, maxOutputTokens:600},
+    safetySettings:["HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_DANGEROUS_CONTENT"]
+      .map(function(c){return {category:c, threshold:"BLOCK_LOW_AND_ABOVE"};}) };
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 20000);
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[mi]+":generateContent", {
+      method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":KEY},
+      body:JSON.stringify(body), signal: ctrl?ctrl.signal:undefined })
+    .then(function(r){ clearTimeout(timer);
+      if (r.status===429 || r.status===404 || r.status===503 || r.status===500) return callGemini(q, mi+1);
+      if (!r.ok) return Promise.reject({code:r.status});
+      return r.json().then(function(d){
+        var c = d && d.candidates && d.candidates[0];
+        var t = c && c.content && c.content.parts ? c.content.parts.filter(function(p){return p.text && !p.thought;}).map(function(p){return p.text;}).join("").trim() : "";
+        if (!t) return Promise.reject({code:"empty"});
+        return t;
+      });
+    }, function(e){ clearTimeout(timer); return Promise.reject({code:"net"}); });
+}
+
+function ask(q){
+  q = (q||"").trim(); if (!q || busy) return;
+  add("me", q); qIn.value = "";
+  if (looksPersonal(q)){ add("bot","انتبه يا صديقي 🔒 لا نكتب أرقامنا أو عناويننا هنا. اسألني عن دورة الماء!","oops"); return; }
+  if (!KEY){ setTimeout(function(){ add("bot", fromBank(q)); }, 350); return; }
+  if (navigator.onLine === false){ add("bot","يبدو أنك غير متصل بالإنترنت 📶 وهذه إجابة من دفتري:\n"+fromBank(q),"oops"); return; }
+  busy = true; sendBtn.disabled = true; var t = typing();
+  callGemini(q).then(function(a){
+    a = fixTanween(a); t.remove(); add("bot", a);
+    chatHist.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:a}]}); if (chatHist.length>8) chatHist = chatHist.slice(-8);
+  }, function(err){
+    t.remove();
+    var pre = err && err.code===429 ? "قطّور يحتاج استراحة قصيرة 😅 جرّب بعد دقيقة. وهذه إجابة من دفتري:\n"
+            : (err && err.code==="net") ? "الاتصال ضعيف الآن 📶 وهذه إجابة من دفتري:\n"
+            : "";
+    if (err && (err.code===400 || err.code===401 || err.code===403)){ KEY=""; setMode(); }
+    add("bot", pre + fromBank(q), pre ? "oops" : "thumbs");
+  }).then(function(){ busy=false; sendBtn.disabled=false; try{qIn.focus({preventScroll:true});}catch(e){} });
+}
+
+document.getElementById("f").addEventListener("submit", function(e){ e.preventDefault(); ask(qIn.value); });
+var chipsEl = document.getElementById("chips");
+CHIPS.forEach(function(c){ var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=c; b.onclick=function(){ask(c);}; chipsEl.appendChild(b); });
+
+add("bot","مرحبًا! أنا قطّور 💧 قطرة ماء مغامرة. اسألني أي سؤال عن دورة الماء، أو اضغط على سؤال من الأسئلة تحت 👇","wave");
+</script>
+</body>
+</html>
