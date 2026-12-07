@@ -107,7 +107,7 @@ model-viewer[ar-status="session-started"] ~ .bar,model-viewer[ar-status="session
     <h2>أهلًا يا مستكشف! 👋</h2>
     <p>أنا <b>قطّور</b>، قطرة ماء. معي بحيرة صغيرة فيها <b>5 أسرار</b> عن دورة الماء.<br>
     سأعطيك مهمة، وأنت تبحث في المشهد وتضغط على 🔍 الصحيحة.</p>
-    <button class="btn" id="go" type="button">ابدأ الاستكشاف 🔍</button>
+    <div style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap"><button class="btn blue" id="hear" type="button">🔊 استمع لقطّور</button><button class="btn" id="go" type="button">ابدأ الاستكشاف 🔍</button></div>
   </div>
 </div>
 
@@ -155,15 +155,16 @@ var drops = document.getElementById("drops");
 S.forEach(function(){ drops.appendChild(document.createElement("span")); });
 function $(id){ return document.getElementById(id); }
 
-// الصوت (القراءة بالعربية إن وُجد صوت عربي في الجهاز)
-var arVoice = null;
-function pickVoice(){ try{ arVoice = speechSynthesis.getVoices().filter(function(v){return /^ar/i.test(v.lang);})[0] || null; }catch(e){} $("say").hidden = !arVoice; $("snd").hidden = !arVoice; }
-try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){ $("say").hidden = true; $("snd").hidden = true; }
-function speak(txt){ if (!arVoice) return; try{ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(txt.replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu,"")); u.lang = arVoice.lang; u.voice = arVoice; u.rate = .85; speechSynthesis.speak(u);}catch(e){} }
-function auto(txt){ if (sound) speak(txt); }
-$("snd").onclick = function(){ sound = !sound; this.setAttribute("aria-pressed", sound); this.textContent = sound ? "🔊" : "🔈"; if (!sound) try{speechSynthesis.cancel();}catch(e){} };
-$("say").onclick = function(){ speak($("cTitle").textContent + ". " + $("cText").textContent); };
-
+// صوت قطّور: تسجيلات طبيعية جاهزة (Gemini TTS من Google AI Studio)
+var A = new Audio(), lastKey = null;
+A.preload = "auto";
+function play(key, force){
+  lastKey = key;
+  if (!sound && !force) return;
+  try{ A.pause(); A.src = "assets/audio/lake/" + key + ".mp3"; A.currentTime = 0; var pr = A.play(); if (pr && pr.catch) pr.catch(function(){}); }catch(e){}
+}
+$("snd").onclick = function(){ sound = !sound; this.setAttribute("aria-pressed", sound); this.textContent = sound ? "🔊" : "🔈"; if (!sound) try{ A.pause(); }catch(e){} };
+$("say").onclick = function(){ if (lastKey) play(lastKey, true); };
 function showCard(img, title, text, note, good, nextLabel){
   $("cImg").src = "assets/img/q-" + img + ".webp";
   $("cTitle").textContent = title; $("cText").textContent = text; $("cNote").textContent = note || "";
@@ -174,7 +175,7 @@ function showCard(img, title, text, note, good, nextLabel){
 function mission(i){
   cur = i; clearHint();
   showCard("point", "🎯 المهمة " + (i+1) + " من 5", S[i].m, "حرّك المشهد إن احتجت، ثم اضغط على 🔍 الصحيحة.", false, null);
-  auto(S[i].m);
+  play("m" + (i+1));
   hintT = setTimeout(giveHint, 15000);
 }
 function clearHint(){ clearTimeout(hintT); hs.forEach(function(h){ h.classList.remove("hint"); }); }
@@ -186,11 +187,11 @@ hs.forEach(function(h){
     ev.stopPropagation();
     var i = +h.dataset.i;
     if (cur < 0 || cur >= S.length) return;
-    if (found[i]) { var s0 = S[i]; showCard(s0.pose, s0.t, s0.x, s0.n, true, cur < S.length ? "ارجع للمهمة ⬅️" : null); return; }
+    if (found[i]) { var s0 = S[i]; showCard(s0.pose, s0.t, s0.x, s0.n, true, cur < S.length ? "ارجع للمهمة ⬅️" : null); play("x" + (i+1)); return; }
     if (i !== cur){
       h.classList.remove("no"); void h.offsetWidth; h.classList.add("no");
       showCard("oops", "ليس هذا… 🙂", "جرّب مرة ثانية: " + S[cur].m, "اضغط على 💡 إذا احتجت تلميحًا.", false, null);
-      auto("ليس هذا. جرّب مرة ثانية.");
+      play("wrong");
       return;
     }
     clearHint(); found[i] = true; h.classList.add("found"); h.firstChild.textContent = (i+1) + ". " + S[i].w; h.lastChild.textContent = "✔";
@@ -198,7 +199,7 @@ hs.forEach(function(h){
     [].forEach.call(drops.children, function(d,k){ d.classList.toggle("on", !!found[k]); });
     var s = S[i];
     showCard(s.pose, "وجدتها! " + s.t, s.x, s.n, true, i < S.length-1 ? "المهمة التالية ⬅️" : "إلى التحدّي 🧩");
-    auto("أحسنت! " + s.w + ". " + s.x);
+    play("x" + (i+1));
   });
 });
 $("next").onclick = function(){
@@ -227,21 +228,22 @@ function startOrder(){
         b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
         $("oMsg").style.color = "var(--bad)";
         $("oMsg").textContent = step === 0 ? "فكّر: من يسخّن الماء أولًا؟ ☀️" : "فكّر: ماذا يحدث بعد «" + S[step-1].w + "»؟";
-        auto($("oMsg").textContent);
+        play("oh" + step);
       }
     };
     box.appendChild(b);
   });
   $("orderBox").hidden = false;
-  auto("رتّب رحلة القطرة. ماذا يحدث أولًا؟");
+  play("order");
 }
-function finish(){ $("orderBox").hidden = true; $("end").hidden = false; auto("أحسنت يا مستكشف! اكتشفت أسرار دورة الماء."); }
+function finish(){ $("orderBox").hidden = true; $("end").hidden = false; play("finish"); }
 $("again").onclick = function(){
   found = {}; $("end").hidden = true;
   hs.forEach(function(h){ h.classList.remove("found"); h.firstChild.textContent = ""; h.lastChild.textContent = "🔍"; h.setAttribute("aria-label","نقطة استكشاف"); });
   [].forEach.call(drops.children, function(d){ d.classList.remove("on"); });
   mission(0);
 };
+$("hear").onclick = function(){ play("intro", true); };
 $("go").onclick = function(){ $("start").hidden = true; mission(0); };
 
 // الواقع المعزز: يظهر الزر فقط إذا كان الجهاز يدعمه

@@ -22,6 +22,7 @@
 - عارض 360: [Pannellum](https://pannellum.org/) – رخصة MIT (`assets/lib/PANNELLUM-LICENSE.txt`).
 - عارض النماذج ثلاثية الأبعاد والواقع المعزز: [model-viewer](https://modelviewer.dev/) من Google – رخصة Apache 2.0 (`assets/lib/MODEL-VIEWER-LICENSE.txt`).
 - النماذج ثلاثية الأبعاد (`assets/3d/*.glb`): صُمّمت برمجيًا لهذا المشروع.
+- صوت قطّور في «مستكشف البحيرة» (`assets/audio/lake/`): مولَّد بنموذج Gemini TTS في Google AI Studio (مجاني)، ثم قُصّ وطُبّع بـ ffmpeg.
 - الخط: Baloo Bhaijaan 2 – رخصة SIL Open Font License.
 - الرسومات: شخصية «قطّور» ومشاهد دورة الماء صُمّمت للمشروع بمساعدة Google Gemini.
 - المحتوى العلمي: كتاب العلوم للصف الثاني، الفصل 7 «ملاحظة الطقس»، الدرس 2 «دورة الماء» (ص 18–25).
