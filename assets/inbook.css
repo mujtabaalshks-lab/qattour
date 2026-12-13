@@ -1,0 +1,24 @@
+/* وضع الكتاب: بطاقات أصغر فوق المشهد */
+.mini{display:none}
+.inbook .mini{display:block;position:absolute;top:.25rem;left:.3rem;width:1.8rem;height:1.8rem;border-radius:50%;border:0;background:#eaf6fc;color:#0f5e8c;font:800 1.15rem/1.8rem sans-serif;cursor:pointer;padding:0;z-index:2}
+.inbook #card{bottom:.35rem;right:.35rem;left:.35rem;padding:.45rem 2.2rem .45rem .6rem;border-width:3px;border-radius:1rem;gap:.5rem;max-height:40%;overflow:auto}
+.inbook #card img{width:2.6rem;height:3.4rem}
+.inbook #card h2{font-size:1rem;margin:0 0 .1rem}
+.inbook #card p{font-size:.86rem;line-height:1.4;margin:0 0 .3rem}
+.inbook #card .note,.inbook #card .ref{display:none}
+.inbook #card .btn{font-size:.82rem;padding:.22rem .7rem}
+.inbook #card.min{max-height:none;cursor:pointer}
+.inbook #card.min img,.inbook #card.min p,.inbook #card.min .acts,.inbook #card.min .note,.inbook #card.min .ref{display:none!important}
+.inbook #card.min h2::after{content:"  ← اضغط لإظهار البطاقة";font-size:.72rem;font-weight:400;color:#4a7a99}
+.inbook .bar{top:.3rem;right:.3rem;left:.3rem;padding:.2rem .5rem}
+.inbook .bar h1{font-size:.88rem}.inbook .bar p{display:none}
+.inbook .drops span{width:.95rem;height:.95rem}
+.inbook #start .box,.inbook .overlay .box{padding:.7rem .8rem;max-width:19rem}
+.inbook #start img,.inbook .box img.q{height:4rem}
+.inbook #start h2,.inbook .box h2{font-size:1.05rem}
+.inbook #start p,.inbook .box p{font-size:.88rem;margin:.2rem 0 .5rem}
+.inbook .tools{top:2.4rem}.inbook .tools button{width:2.1rem;height:2.1rem;font-size:1rem}
+.inbook #medal{padding:.25rem .5rem;bottom:.35rem;right:.35rem;max-width:15rem;border-width:2px}
+.inbook #medal img{height:2.6rem}.inbook #medal p{font-size:.78rem}
+.inbook .lab{font-size:.76rem;max-width:9rem}
+.inbook .hs,.inbook .qs{width:2.1rem;height:2.1rem;font-size:1rem}
