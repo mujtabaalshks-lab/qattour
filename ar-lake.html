@@ -157,7 +157,7 @@ var drops = document.getElementById("drops");
 S.forEach(function(){ drops.appendChild(document.createElement("span")); });
 function $(id){ return document.getElementById(id); }
 
-// صوت قطّور: تسجيلات طبيعية جاهزة (Gemini TTS من Google AI Studio)
+// صوت قطّور: تسجيلات جاهزة بصوت صمّمته في ElevenLabs (Voice Design)
 var A = new Audio(), lastKey = null;
 A.preload = "auto";
 function play(key, force){
