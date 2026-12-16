@@ -63,7 +63,7 @@ html,body{height:100%;overflow:hidden}
     <p id="cText"></p>
     <div class="acts">
       <button class="btn" id="next" type="button">المحطة التالية ⬅️</button>
-      <button class="btn blue" id="say" type="button" hidden>🔊 استمع</button>
+      <button class="btn blue" id="say" type="button">🔊 استمع</button>
     </div>
     <div class="ref" id="cRef"></div>
   </div>
@@ -74,7 +74,7 @@ html,body{height:100%;overflow:hidden}
     <img src="assets/img/q-wave.webp" alt="قطّور يلوّح">
     <h2>هيا نتجوّل في دورة الماء!</h2>
     <p>ستجد حولك <b>6 محطات</b>. زرها بالترتيب من 1 إلى 6، واجمع قطرات الماء 💧</p>
-    <button class="btn" id="go" type="button">ابدأ الجولة 🚀</button>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center"><button class="btn blue" id="hear" type="button">🔊 اسمع قطّور</button> <button class="btn" id="go" type="button">ابدأ الجولة 🚀</button></div>
   </div>
 </div>
 
@@ -121,10 +121,10 @@ function finish(){
   document.getElementById("cText").textContent = "أكملت دورة الماء كلها: الشمس ← التبخّر ← التكاثف ← الهطول ← عودة الماء. ارجع الآن إلى الكتاب وأكمل نشاط «بحر المغامر».";
   document.getElementById("cRef").textContent = "";
   document.getElementById("next").textContent = "🔁 أعد الجولة";
-  cur = -1;
+  cur = -1; play("finish");
 }
 function go(i){
-  var s = S[i]; viewer.lookAt(s.pitch, s.yaw, 85, 1400, function(){ open(i); });
+  var s = S[i]; play("s" + s.id); viewer.lookAt(s.pitch, s.yaw, 85, 1400, function(){ open(i); });
 }
 document.getElementById("next").onclick = function(){
   if (cur === -1){ done = {}; [].forEach.call(document.querySelectorAll(".qs"),function(e){e.classList.remove("done");}); [].forEach.call(drops.children,function(d){d.classList.remove("on");}); go(0); return; }
@@ -132,12 +132,14 @@ document.getElementById("next").onclick = function(){
   if (all && cur === S.length-1){ finish(); return; }
   var n = (cur+1) % S.length; go(n);
 };
-var voices = false;
-try{ voices = speechSynthesis.getVoices().some(function(v){return /^ar/i.test(v.lang);}); speechSynthesis.onvoiceschanged=function(){ voices = speechSynthesis.getVoices().some(function(v){return /^ar/i.test(v.lang);}); document.getElementById("say").hidden=!voices; }; }catch(e){}
-document.getElementById("say").hidden = !voices;
-document.getElementById("say").onclick = function(){
-  try{ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(document.getElementById("cTitle").textContent.replace(/[^؀-ۿ\s]/g,"")+". "+document.getElementById("cText").textContent); u.lang="ar-SA"; u.rate=.9; speechSynthesis.speak(u);}catch(e){}
-};
+// صوت قطّور: تسجيلات جاهزة بصوته المصمَّم في ElevenLabs (مثل «مستكشف البحيرة»)
+var A = new Audio(), lastKey = null; A.preload = "auto";
+function play(key){
+  lastKey = key;
+  try{ A.pause(); A.src = "assets/audio/360/" + key + ".mp3"; A.currentTime = 0; var pr = A.play(); if (pr && pr.catch) pr.catch(function(){}); }catch(e){}
+}
+document.getElementById("say").onclick = function(){ if (lastKey) play(lastKey); };
+document.getElementById("hear").onclick = function(e){ e.stopPropagation(); play("intro"); };
 
 S.forEach(function(s){ var p = P.spots[s.id]; s.pitch = p[0]; s.yaw = p[1]; });
 viewer = pannellum.viewer("pano", {

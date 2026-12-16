@@ -49,7 +49,7 @@ form{display:flex;gap:.5rem;padding:.6rem .8rem .9rem}
   <span id="mode" aria-live="polite"></span>
 </header>
 
-<main id="log" role="log" aria-live="polite" aria-label="المحادثة مع قطّور"><figure class="hero"><img src="assets/img/ask-helper.webp" width="720" height="540" alt="قطّور يلبس سماعة ويشير إلى فقاعة كلام"><span>أنا معك<br>في أي وقت!</span></figure></main>
+<main id="log" role="log" aria-live="polite" aria-label="المحادثة مع قطّور"><figure class="hero"><img src="assets/img/ask-helper.webp" width="720" height="540" alt="قطّور يلبس سماعة ويقول: أنا معك في أي وقت!"></figure></main>
 
 <div id="chips" aria-label="أسئلة مقترحة"></div>
 <form id="f" autocomplete="off">
@@ -145,9 +145,29 @@ var log = document.getElementById("log"), qIn = document.getElementById("q"), se
 var modeEl = document.getElementById("mode");
 var chatHist = [];  // آخر الرسائل فقط
 var busy = false;
-var hasArabicVoice = false;
-function checkVoices(){ try{ hasArabicVoice = speechSynthesis.getVoices().some(function(v){return /^ar/i.test(v.lang);}); }catch(e){} }
-if ("speechSynthesis" in window){ checkVoices(); try{ speechSynthesis.onvoiceschanged = checkVoices; }catch(e){} }
+/* ===== صوت قطّور: تسجيلات جاهزة بصوته المصمَّم في ElevenLabs =====
+   كل رسالة ثابتة (الترحيب، ودفتر قطّور، والتنبيهات) لها تسجيل. أما إجابات الذكاء الاصطناعي فتُكتب لحظتها، فلا يوجد لها تسجيل. */
+var PRE = {
+  off:  "يبدو أنك غير متصل بالإنترنت 📶 وهذه إجابة من دفتري:\n",
+  busy: "قطّور يحتاج استراحة قصيرة 😅 جرّب بعد دقيقة. وهذه إجابة من دفتري:\n",
+  net:  "الاتصال ضعيف الآن 📶 وهذه إجابة من دفتري:\n"
+};
+var HI = "مرحبًا! أنا قطّور 💧 قطرة ماء مغامرة. اسألني أي سؤال عن دورة الماء، أو اضغط على سؤال من الأسئلة تحت 👇";
+var PRIV = "انتبه يا صديقي 🔒 لا نكتب أرقامنا أو عناويننا هنا. اسألني عن دورة الماء!";
+var CLIP = {};
+CLIP[HI] = "hi"; CLIP[PRIV] = "priv"; CLIP[DEFAULT_A] = "def";
+BANK.forEach(function(b, i){ if (!CLIP[b.a]) CLIP[b.a] = "b" + (i + 1); });
+function clipsFor(text){
+  if (CLIP[text]) return [CLIP[text]];
+  for (var k in PRE){ if (text.indexOf(PRE[k]) === 0 && CLIP[text.slice(PRE[k].length)]) return [k, CLIP[text.slice(PRE[k].length)]]; }
+  return [];
+}
+var VA = new Audio(); VA.preload = "auto";
+function playClips(list){
+  var i = 0;
+  function next(){ if (i >= list.length) return; try{ VA.src = "assets/audio/chat/" + list[i++] + ".mp3"; VA.currentTime = 0; var pr = VA.play(); if (pr && pr.catch) pr.catch(function(){}); }catch(e){} }
+  VA.onended = next; try{ VA.pause(); }catch(e){} next();
+}
 
 function setMode(){ modeEl.textContent = KEY ? (navigator.onLine===false ? "غير متصل" : "قطّور الذكي ✨") : "دفتر قطّور 📒"; }
 setMode(); window.addEventListener("online", setMode); window.addEventListener("offline", setMode);
@@ -156,9 +176,10 @@ function add(role, text, pose){
   var row = document.createElement("div"); row.className = "msg " + (role==="bot"?"bot":"me");
   if (role==="bot"){ var im = document.createElement("img"); im.className="av"; im.alt=""; im.src="assets/img/q-"+(pose||"thumbs")+".webp"; row.appendChild(im); }
   var b = document.createElement("div"); b.className="bubble"; b.textContent = text; row.appendChild(b);
-  if (role==="bot" && hasArabicVoice){
-    var s = document.createElement("button"); s.className="say"; s.type="button"; s.textContent="🔊 استمع";
-    s.onclick=function(){ try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text.replace(/\(ص \d+\)/g,"")); u.lang="ar-SA"; u.rate=.9; speechSynthesis.speak(u);}catch(e){} };
+  var clips = role==="bot" ? clipsFor(text) : [];
+  if (clips.length){
+    var s = document.createElement("button"); s.className="say"; s.type="button"; s.textContent="🔊 اسمع قطّور";
+    s.onclick=function(){ playClips(clips); };
     b.appendChild(s);
   }
   log.appendChild(row); log.scrollTop = log.scrollHeight; return row;
@@ -194,17 +215,17 @@ function callGemini(q, mi){
 function ask(q){
   q = (q||"").trim(); if (!q || busy) return;
   add("me", q); qIn.value = "";
-  if (looksPersonal(q)){ add("bot","انتبه يا صديقي 🔒 لا نكتب أرقامنا أو عناويننا هنا. اسألني عن دورة الماء!","oops"); return; }
+  if (looksPersonal(q)){ add("bot",PRIV,"oops"); return; }
   if (!KEY){ setTimeout(function(){ add("bot", fromBank(q)); }, 350); return; }
-  if (navigator.onLine === false){ add("bot","يبدو أنك غير متصل بالإنترنت 📶 وهذه إجابة من دفتري:\n"+fromBank(q),"oops"); return; }
+  if (navigator.onLine === false){ add("bot",PRE.off+fromBank(q),"oops"); return; }
   busy = true; sendBtn.disabled = true; var t = typing();
   callGemini(q).then(function(a){
     a = fixTanween(a); t.remove(); add("bot", a);
     chatHist.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:a}]}); if (chatHist.length>8) chatHist = chatHist.slice(-8);
   }, function(err){
     t.remove();
-    var pre = err && err.code===429 ? "قطّور يحتاج استراحة قصيرة 😅 جرّب بعد دقيقة. وهذه إجابة من دفتري:\n"
-            : (err && err.code==="net") ? "الاتصال ضعيف الآن 📶 وهذه إجابة من دفتري:\n"
+    var pre = err && err.code===429 ? PRE.busy
+            : (err && err.code==="net") ? PRE.net
             : "";
     if (err && (err.code===400 || err.code===401 || err.code===403)){ KEY=""; setMode(); }
     add("bot", pre + fromBank(q), pre ? "oops" : "thumbs");
@@ -215,7 +236,7 @@ document.getElementById("f").addEventListener("submit", function(e){ e.preventDe
 var chipsEl = document.getElementById("chips");
 CHIPS.forEach(function(c){ var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=c; b.onclick=function(){ask(c);}; chipsEl.appendChild(b); });
 
-add("bot","مرحبًا! أنا قطّور 💧 قطرة ماء مغامرة. اسألني أي سؤال عن دورة الماء، أو اضغط على سؤال من الأسئلة تحت 👇","wave");
+add("bot",HI,"wave");
 </script>
 </body>
 </html>
